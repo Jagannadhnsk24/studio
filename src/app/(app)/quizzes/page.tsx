@@ -9,6 +9,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Wand2, Loader2 } from 'lucide-react';
+import { generateQuiz } from '@/ai/flows/ai-quiz-generation';
+import { useToast } from '@/hooks/use-toast';
 
 type Question = {
   question: string;
@@ -26,33 +28,30 @@ export default function QuizzesPage() {
   const [numberOfQuestions, setNumberOfQuestions] = useState('5');
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [loading, setLoading] = useState(false);
+  const { toast } = useToast();
 
-  const generateQuiz = () => {
+  const handleGenerateQuiz = async () => {
     if (!notes) return;
     setLoading(true);
     setQuiz(null);
-    // Mock AI generation
-    setTimeout(() => {
-      const mockQuiz: Quiz = {
-        questions: [
-          { question: "What is the powerhouse of the cell?", options: ["Nucleus", "Mitochondrion", "Ribosome", "Chloroplast"], answer: "Mitochondrion" },
-          { question: "True or False: The Earth is flat.", answer: "False" },
-          { question: "Who wrote 'Hamlet'?", answer: "William Shakespeare" },
-          { question: "What is H2O?", options: ["Hydrogen Peroxide", "Water", "Salt", "Oxygen"], answer: "Water" },
-          { question: "True or False: The sun revolves around the Earth.", answer: "False" },
-        ],
-      };
-      
-      const filteredQuestions = mockQuiz.questions.filter(q => {
-        if (quizType === 'multiple choice') return !!q.options;
-        if (quizType === 'true/false') return !q.options && (q.answer.toLowerCase() === 'true' || q.answer.toLowerCase() === 'false');
-        if (quizType === 'short answer') return !q.options && q.answer.toLowerCase() !== 'true' && q.answer.toLowerCase() !== 'false';
-        return false;
-      }).slice(0, parseInt(numberOfQuestions));
-      
-      setQuiz({ questions: filteredQuestions.length > 0 ? filteredQuestions : [mockQuiz.questions[2]] }); 
+
+    try {
+      const result = await generateQuiz({
+        notes,
+        quizType: quizType as 'multiple choice' | 'true/false' | 'short answer',
+        numberOfQuestions: parseInt(numberOfQuestions, 10),
+      });
+      setQuiz(result);
+    } catch (error) {
+      console.error('Failed to generate quiz:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error generating quiz',
+        description: 'There was a problem generating your quiz. Please try again.',
+      });
+    } finally {
       setLoading(false);
-    }, 2000);
+    }
   };
 
   return (
@@ -100,7 +99,7 @@ export default function QuizzesPage() {
                 </SelectContent>
               </Select>
             </div>
-            <Button onClick={generateQuiz} disabled={loading || !notes} className="w-full">
+            <Button onClick={handleGenerateQuiz} disabled={loading || !notes} className="w-full">
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
               Generate Quiz
             </Button>
@@ -131,7 +130,7 @@ export default function QuizzesPage() {
                 {quiz.questions.map((q, index) => (
                   <div key={index}>
                     <p className="font-medium mb-4">{index + 1}. {q.question}</p>
-                    {quizType === 'multiple choice' && q.options && (
+                    {q.options && q.options.length > 0 && (
                       <RadioGroup>
                         {q.options.map((option, i) => (
                           <div key={i} className="flex items-center space-x-2">
@@ -141,7 +140,7 @@ export default function QuizzesPage() {
                         ))}
                       </RadioGroup>
                     )}
-                    {quizType === 'true/false' && (
+                    {quizType === 'true/false' && !q.options && (
                         <RadioGroup>
                             <div className="flex items-center space-x-2">
                                 <RadioGroupItem value="True" id={`q${index}-o-true`} />
@@ -153,7 +152,7 @@ export default function QuizzesPage() {
                             </div>
                         </RadioGroup>
                     )}
-                    {quizType === 'short answer' && (
+                    {quizType === 'short answer' && !q.options && (
                       <Textarea placeholder="Your answer..." />
                     )}
                   </div>

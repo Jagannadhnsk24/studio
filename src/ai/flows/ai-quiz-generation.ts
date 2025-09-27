@@ -21,10 +21,17 @@ const GenerateQuizInputSchema = z.object({
 });
 export type GenerateQuizInput = z.infer<typeof GenerateQuizInputSchema>;
 
+const QuestionSchema = z.object({
+  question: z.string(),
+  options: z.array(z.string()).optional().describe("A list of options for multiple choice questions."),
+  answer: z.string(),
+});
+
 const GenerateQuizOutputSchema = z.object({
-  quiz: z.string().describe("The generated quiz questions."),
+  questions: z.array(QuestionSchema),
 });
 export type GenerateQuizOutput = z.infer<typeof GenerateQuizOutputSchema>;
+
 
 export async function generateQuiz(input: GenerateQuizInput): Promise<GenerateQuizOutput> {
   return generateQuizFlow(input);
@@ -43,7 +50,7 @@ const prompt = ai.definePrompt({
   Number of Questions: {{{numberOfQuestions}}}
 
   Make sure the quiz is accurate and covers the main points of the notes. Ensure that the questions are appropriate for the specified quiz type.
-  Return the questions as a string.
+  For multiple choice questions, provide 4 options. For true/false, the answer should be "True" or "False".
   `,
 });
 

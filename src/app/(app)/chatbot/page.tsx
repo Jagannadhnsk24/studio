@@ -11,14 +11,14 @@ import { Bot, Send, Upload, User, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type Message = {
-  id: number;
+  id: string;
   text: string;
   sender: 'user' | 'bot';
 };
 
 export default function ChatbotPage() {
   const [messages, setMessages] = useState<Message[]>([
-    { id: 1, text: 'Hello! How can I help you study today? You can ask me questions or upload your notes for summarization.', sender: 'bot' },
+    { id: '1', text: 'Hello! How can I help you study today? You can ask me questions or upload your notes for summarization.', sender: 'bot' },
   ]);
   const [input, setInput] = useState('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ export default function ChatbotPage() {
 
     const newMessages: Message[] = [
       ...messages,
-      { id: Date.now(), text: input, sender: 'user' },
+      { id: Date.now().toString(), text: input, sender: 'user' },
     ];
     setMessages(newMessages);
     setInput('');
@@ -47,7 +47,7 @@ export default function ChatbotPage() {
     setTimeout(() => {
       setMessages((prevMessages) => [
         ...prevMessages,
-        { id: Date.now() + 1, text: `I am processing your request about: "${input}". Here's a summary or explanation...`, sender: 'bot' },
+        { id: (Date.now() + 1).toString(), text: `I am processing your request about: "${input}". Here's a summary or explanation...`, sender: 'bot' },
       ]);
     }, 1000);
   };
