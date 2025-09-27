@@ -190,4 +190,3 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
     </Dialog>
   );
 }
-
