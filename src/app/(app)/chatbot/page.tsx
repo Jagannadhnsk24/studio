@@ -4,6 +4,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { answerStudyQuestion } from '@/ai/flows/ai-chatbot-study-questions';
 import { summarizePdf } from '@/ai/flows/ai-summarize-pdfs';
+import { textToSpeech } from '@/ai/flows/ai-text-to-speech';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,12 +12,13 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Bot, FileText, Loader2, Send, Upload, User } from 'lucide-react';
+import { Bot, FileText, Loader2, Send, Upload, User, Volume2, Square } from 'lucide-react';
 
 type Message = {
   id: string;
   text: string;
   sender: 'user' | 'bot';
+  isSummary?: boolean;
 };
 
 type UploadedFile = {
@@ -38,6 +40,10 @@ export default function ChatbotPage() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  const [audioState, setAudioState] = useState<{ [messageId: string]: 'idle' | 'loading' | 'playing' }>({});
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -88,6 +94,7 @@ export default function ChatbotPage() {
             id: (Date.now() + 1).toString(),
             text: `Here is a summary of ${file.name}:\n\n${summary}`,
             sender: 'bot',
+            isSummary: true,
           },
         ]);
       } catch (error) {
@@ -150,6 +157,57 @@ export default function ChatbotPage() {
     }
   };
 
+  const stopAudio = () => {
+    if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        audioRef.current = null;
+        setAudioState((prev) => {
+            const newState = { ...prev };
+            Object.keys(newState).forEach(key => {
+                if (newState[key] === 'playing') newState[key] = 'idle';
+            });
+            return newState;
+        });
+    }
+  };
+  
+  const handlePlayAudio = async (message: Message) => {
+      if (audioState[message.id] === 'loading' || audioState[message.id] === 'playing') {
+        stopAudio();
+        return;
+      }
+  
+      stopAudio(); // Stop any currently playing audio
+  
+      setAudioState((prev) => ({ ...prev, [message.id]: 'loading' }));
+      try {
+        const summaryText = message.text.substring(message.text.indexOf('\n\n') + 2);
+        const { media } = await textToSpeech(summaryText);
+        
+        const audio = new Audio(media);
+        audioRef.current = audio;
+        
+        audio.play();
+        setAudioState((prev) => ({ ...prev, [message.id]: 'playing' }));
+        
+        audio.onended = () => {
+          setAudioState((prev) => ({ ...prev, [message.id]: 'idle' }));
+          audioRef.current = null;
+        };
+  
+      } catch (error) {
+        console.error('Failed to generate or play audio:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Audio Playback Failed',
+          description: 'Could not generate or play the audio for this summary.',
+        });
+        setAudioState((prev) => ({ ...prev, [message.id]: 'idle' }));
+      }
+    };
+
+
   return (
     <div className="grid h-[calc(100vh-10rem)] grid-cols-1 lg:grid-cols-3 gap-6">
       <Card className="lg:col-span-2 flex flex-col">
@@ -185,7 +243,14 @@ export default function ChatbotPage() {
                         : 'bg-muted'
                     )}
                   >
-                    <p className="text-sm">{message.text}</p>
+                    <div className="flex justify-between items-start">
+                        <p className="text-sm">{message.text}</p>
+                        {message.isSummary && (
+                            <Button size="icon" variant="ghost" className="ml-2 h-7 w-7 flex-shrink-0" onClick={() => handlePlayAudio(message)} disabled={audioState[message.id] === 'loading'}>
+                            {audioState[message.id] === 'loading' ? <Loader2 className="h-4 w-4 animate-spin"/> : audioState[message.id] === 'playing' ? <Square className="h-4 w-4"/> : <Volume2 className="h-4 w-4"/>}
+                            </Button>
+                        )}
+                    </div>
                   </div>
                   {message.sender === 'user' && (
                     <Avatar className="h-8 w-8 bg-primary text-primary-foreground flex items-center justify-center">
