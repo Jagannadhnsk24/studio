@@ -11,32 +11,36 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { recentResources as mockRecentResources, upcomingMeets as mockUpcomingMeets } from "@/lib/mock-data";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, PlusCircle, Calendar, Upload, Loader2, Clock, BookOpen, Users } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { getMeets, getResourcesForUser } from '@/lib/firebase/firestore';
-import type { Meet, Resource } from '@/types';
+import { getMeets, getResourcesForUser, getGroupsForUser } from '@/lib/firebase/firestore';
+import type { Meet, Resource, Group } from '@/types';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [recentResources, setRecentResources] = useState<Resource[]>([]);
   const [upcomingMeets, setUpcomingMeets] = useState<Meet[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [allResources, setAllResources] = useState<Resource[]>([]);
 
   useEffect(() => {
     const fetchData = async () => {
       if (!user) return;
       setLoading(true);
       try {
-        const [meets, resources] = await Promise.all([
+        const [meets, resources, userGroups] = await Promise.all([
           getMeets(),
           getResourcesForUser(user.uid),
+          getGroupsForUser(user.uid)
         ]);
         const now = new Date();
         setUpcomingMeets(meets.filter(m => new Date(m.date) > now).slice(0, 2));
         setRecentResources(resources.slice(0, 2));
+        setAllResources(resources);
+        setGroups(userGroups);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
       } finally {
@@ -76,7 +80,7 @@ export default function Dashboard() {
                       <BookOpen className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                      <div className="text-2xl font-bold">{recentResources.length}</div>
+                      <div className="text-2xl font-bold">{allResources.length}</div>
                       <p className="text-xs text-muted-foreground">Files you have uploaded</p>
                   </CardContent>
               </Card>
@@ -86,7 +90,7 @@ export default function Dashboard() {
                       <Users className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                      <div className="text-2xl font-bold">3</div>
+                      <div className="text-2xl font-bold">{groups.length}</div>
                       <p className="text-xs text-muted-foreground">Groups you are a member of</p>
                   </CardContent>
               </Card>
