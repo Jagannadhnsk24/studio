@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import type { MeetFormData, Group } from '@/types';
+import { useState } from 'react';
 
 const meetFormSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
@@ -183,7 +184,7 @@ export function CreateMeetDialog({ open, onOpenChange, onMeetCreated, groups }: 
                             type="time"
                             onChange={(e) => {
                                 const [hours, minutes] = e.target.value.split(':').map(Number);
-                                const newDate = new Date(field.value);
+                                const newDate = field.value ? new Date(field.value) : new Date();
                                 newDate.setHours(hours, minutes);
                                 field.onChange(newDate);
                             }}
