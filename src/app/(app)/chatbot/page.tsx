@@ -41,7 +41,8 @@ export default function ChatbotPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const [audioState, setAudioState] = useState<{ [messageId: string]: 'idle' | 'loading' | 'playing' }>({});
+  const [audioLoading, setAudioLoading] = useState<string | null>(null);
+  const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
 
@@ -157,59 +158,54 @@ export default function ChatbotPage() {
     }
   };
 
-  const stopAudio = () => {
+  const handlePlayAudio = async (message: Message) => {
+    // If this message's audio is loading, do nothing.
+    if (audioLoading === message.id) return;
+
+    // If another audio is playing, stop it.
     if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
+        setPlayingAudio(null);
+    }
+
+    // If we clicked the currently playing message, just stop it.
+    if (playingAudio === message.id) {
+        return;
+    }
+    
+    setAudioLoading(message.id);
+    try {
+      let textToSpeak = message.text;
+      if (message.isSummary) {
+        // For summaries, only speak the summary content, not the title.
+        textToSpeak = message.text.substring(message.text.indexOf('\n\n') + 2);
+      }
+      
+      const { media } = await textToSpeech(textToSpeak);
+      
+      const audio = new Audio(media);
+      audioRef.current = audio;
+      
+      audio.play();
+      setPlayingAudio(message.id);
+      
+      audio.onended = () => {
+        setPlayingAudio(null);
         audioRef.current = null;
-        setAudioState((prev) => {
-            const newState = { ...prev };
-            Object.keys(newState).forEach(key => {
-                if (newState[key] === 'playing') newState[key] = 'idle';
-            });
-            return newState;
-        });
+      };
+
+    } catch (error) {
+      console.error('Failed to generate or play audio:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Audio Playback Failed',
+        description: 'Could not generate or play the audio for this message.',
+      });
+    } finally {
+      setAudioLoading(null);
     }
   };
-  
-  const handlePlayAudio = async (message: Message) => {
-      if (audioState[message.id] === 'loading' || audioState[message.id] === 'playing') {
-        stopAudio();
-        return;
-      }
-  
-      stopAudio(); // Stop any currently playing audio
-  
-      setAudioState((prev) => ({ ...prev, [message.id]: 'loading' }));
-      try {
-        let textToSpeak = message.text;
-        if (message.isSummary) {
-          textToSpeak = message.text.substring(message.text.indexOf('\n\n') + 2);
-        }
-        
-        const { media } = await textToSpeech(textToSpeak);
-        
-        const audio = new Audio(media);
-        audioRef.current = audio;
-        
-        audio.play();
-        setAudioState((prev) => ({ ...prev, [message.id]: 'playing' }));
-        
-        audio.onended = () => {
-          setAudioState((prev) => ({ ...prev, [message.id]: 'idle' }));
-          audioRef.current = null;
-        };
-  
-      } catch (error) {
-        console.error('Failed to generate or play audio:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Audio Playback Failed',
-          description: 'Could not generate or play the audio for this message.',
-        });
-        setAudioState((prev) => ({ ...prev, [message.id]: 'idle' }));
-      }
-    };
 
 
   return (
@@ -250,8 +246,8 @@ export default function ChatbotPage() {
                     <div className="flex justify-between items-start">
                         <p className="text-sm">{message.text}</p>
                         {message.sender === 'bot' && !message.text.startsWith('Summarizing') && message.id !== '1' && (
-                            <Button size="icon" variant="ghost" className="ml-2 h-7 w-7 flex-shrink-0" onClick={() => handlePlayAudio(message)} disabled={audioState[message.id] === 'loading'}>
-                            {audioState[message.id] === 'loading' ? <Loader2 className="h-4 w-4 animate-spin"/> : audioState[message.id] === 'playing' ? <Square className="h-4 w-4"/> : <Volume2 className="h-4 w-4"/>}
+                            <Button size="icon" variant="ghost" className="ml-2 h-7 w-7 flex-shrink-0" onClick={() => handlePlayAudio(message)} disabled={audioLoading === message.id}>
+                            {audioLoading === message.id ? <Loader2 className="h-4 w-4 animate-spin"/> : playingAudio === message.id ? <Square className="h-4 w-4"/> : <Volume2 className="h-4 w-4"/>}
                             </Button>
                         )}
                     </div>
