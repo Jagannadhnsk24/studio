@@ -183,7 +183,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Share with Group</FormLabel>
-                     <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
+                     <Select onValuechange={field.onChange} defaultValue={field.value} disabled={loading}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a group to share with" />
