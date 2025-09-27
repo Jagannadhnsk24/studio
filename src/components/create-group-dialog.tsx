@@ -26,18 +26,18 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import type { GroupFormData } from '@/types';
+
 
 const groupFormSchema = z.object({
   name: z.string().min(3, 'Group name must be at least 3 characters.'),
   description: z.string().max(200, 'Description can be up to 200 characters.'),
 });
 
-type GroupFormData = z.infer<typeof groupFormSchema>;
-
 interface CreateGroupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onGroupCreated: (data: GroupFormData) => void;
+  onGroupCreated: (data: GroupFormData) => Promise<void>;
 }
 
 export function CreateGroupDialog({ open, onOpenChange, onGroupCreated }: CreateGroupDialogProps) {
@@ -54,18 +54,24 @@ export function CreateGroupDialog({ open, onOpenChange, onGroupCreated }: Create
 
   const onSubmit = async (data: GroupFormData) => {
     setLoading(true);
-    // Mock API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    setLoading(false);
-    onOpenChange(false);
-    onGroupCreated(data);
-    form.reset();
+    try {
+      await onGroupCreated(data);
+      onOpenChange(false);
+      form.reset();
 
-    toast({
-      title: 'Group Created!',
-      description: `The "${data.name}" group has been successfully created.`,
-    });
+      toast({
+        title: 'Group Created!',
+        description: `The "${data.name}" group has been successfully created.`,
+      });
+    } catch (error) {
+       toast({
+        variant: 'destructive',
+        title: 'Error creating group',
+        description: 'There was a problem creating your group. Please try again.',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
