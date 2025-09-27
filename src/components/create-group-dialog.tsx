@@ -27,6 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { GroupFormData } from '@/types';
+import { useAuth } from '@/hooks/use-auth';
 
 
 const groupFormSchema = z.object({
@@ -41,6 +42,7 @@ interface CreateGroupDialogProps {
 }
 
 export function CreateGroupDialog({ open, onOpenChange, onGroupCreated }: CreateGroupDialogProps) {
+  const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
@@ -53,6 +55,7 @@ export function CreateGroupDialog({ open, onOpenChange, onGroupCreated }: Create
   });
 
   const onSubmit = async (data: GroupFormData) => {
+    if (!user) return;
     setLoading(true);
     try {
       await onGroupCreated(data);

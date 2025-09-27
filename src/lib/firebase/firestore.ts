@@ -92,30 +92,39 @@ export const addResource = async (resourceData: Omit<Resource, 'id' | 'createdAt
     }
 };
 
+export const getGroupsForUser = async (userId: string): Promise<Group[]> => {
+  try {
+    const groupsQuery = query(collection(db, 'groups'), where('memberIds', 'array-contains', userId));
+    
+    const querySnapshot = await getDocs(groupsQuery);
+    const groups: Group[] = [];
+    querySnapshot.forEach(doc => {
+      const data = doc.data();
+      groups.push({
+        id: doc.id,
+        name: data.name,
+        description: data.description,
+        ownerId: data.ownerId,
+        members: data.members,
+        createdAt: data.createdAt?.toDate(),
+      } as Group);
+    });
+    return groups;
+  } catch (e) {
+    console.error('Error getting groups for user: ', e);
+    return [];
+  }
+};
+
 export const getResourcesForUser = async (userId: string): Promise<Resource[]> => {
     try {
-        // First, get all groups the user is a member of
-        const groupsQuery = query(collection(db, 'groups'), where('members', 'array-contains', { id: userId, name: '', photoURL: '' }));
-        const userGroupsQuery = query(collection(db, 'groups'), where('ownerId', '==', userId));
-        
-        const [memberGroupsSnapshot, ownerGroupsSnapshot] = await Promise.all([
-          getDocs(groupsQuery),
-          getDocs(userGroupsQuery),
-        ]);
-
-        const groupIds: string[] = [];
-        memberGroupsSnapshot.forEach((doc) => {
-          if(!groupIds.includes(doc.id)) groupIds.push(doc.id);
-        });
-        ownerGroupsSnapshot.forEach((doc) => {
-            if(!groupIds.includes(doc.id)) groupIds.push(doc.id);
-        });
+        const userGroups = await getGroupsForUser(userId);
+        const groupIds = userGroups.map(g => g.id);
 
         if (groupIds.length === 0) {
             return [];
         }
 
-        // Then, get all resources for those groups
         const resourcesQuery = query(collection(db, 'resources'), where('groupId', 'in', groupIds), orderBy('createdAt', 'desc'));
         const resourcesSnapshot = await getDocs(resourcesQuery);
 
@@ -140,35 +149,4 @@ export const getResourcesForUser = async (userId: string): Promise<Resource[]> =
         console.error('Error getting resources: ', e);
         return [];
     }
-};
-
-export const getGroupsForUser = async (userId: string): Promise<Group[]> => {
-  try {
-    const q = query(
-      collection(db, 'groups'),
-      where('members', 'array-contains', {
-        id: userId,
-        name: '',
-        photoURL: '',
-      })
-    );
-
-    const querySnapshot = await getDocs(q);
-    const groups: Group[] = [];
-    querySnapshot.forEach(doc => {
-      const data = doc.data();
-      groups.push({
-        id: doc.id,
-        name: data.name,
-        description: data.description,
-        ownerId: data.ownerId,
-        members: data.members,
-        createdAt: data.createdAt?.toDate(),
-      } as Group);
-    });
-    return groups;
-  } catch (e) {
-    console.error('Error getting groups for user: ', e);
-    return [];
-  }
 };

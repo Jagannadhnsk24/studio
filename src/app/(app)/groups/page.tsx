@@ -49,6 +49,7 @@ export default function GroupsPage() {
         ...newGroupData,
         ownerId: user.uid,
         members: groupMembers,
+        memberIds: [user.uid],
     };
 
     try {

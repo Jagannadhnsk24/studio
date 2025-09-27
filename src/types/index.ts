@@ -23,6 +23,7 @@ export type Group = {
   description: string;
   ownerId: string;
   members: GroupMember[];
+  memberIds: string[];
   createdAt: Date;
 };
 
