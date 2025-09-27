@@ -8,7 +8,7 @@ import type { Meet } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Calendar, Clock, ArrowLeft, Video } from 'lucide-react';
+import { Loader2, Users, Calendar, Clock, ArrowLeft, Video, Link as LinkIcon } from 'lucide-react';
 import Link from 'next/link';
 
 export default function MeetDetailsPage() {
@@ -79,7 +79,7 @@ export default function MeetDetailsPage() {
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 space-y-6">
             <Card>
                 <CardHeader>
                     <CardTitle className="font-headline">Agenda</CardTitle>
@@ -88,6 +88,18 @@ export default function MeetDetailsPage() {
                     <p className="whitespace-pre-wrap">{meet.agenda}</p>
                 </CardContent>
             </Card>
+             {meet.meetUrl && (
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="font-headline flex items-center gap-2"><LinkIcon className="h-5 w-5"/> Meeting Link</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                      <a href={meet.meetUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
+                          {meet.meetUrl}
+                      </a>
+                  </CardContent>
+              </Card>
+            )}
         </div>
         <div className="space-y-6">
             <Card>
