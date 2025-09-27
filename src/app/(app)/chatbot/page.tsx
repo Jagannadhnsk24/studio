@@ -182,8 +182,12 @@ export default function ChatbotPage() {
   
       setAudioState((prev) => ({ ...prev, [message.id]: 'loading' }));
       try {
-        const summaryText = message.text.substring(message.text.indexOf('\n\n') + 2);
-        const { media } = await textToSpeech(summaryText);
+        let textToSpeak = message.text;
+        if (message.isSummary) {
+          textToSpeak = message.text.substring(message.text.indexOf('\n\n') + 2);
+        }
+        
+        const { media } = await textToSpeech(textToSpeak);
         
         const audio = new Audio(media);
         audioRef.current = audio;
@@ -201,7 +205,7 @@ export default function ChatbotPage() {
         toast({
           variant: 'destructive',
           title: 'Audio Playback Failed',
-          description: 'Could not generate or play the audio for this summary.',
+          description: 'Could not generate or play the audio for this message.',
         });
         setAudioState((prev) => ({ ...prev, [message.id]: 'idle' }));
       }
@@ -245,7 +249,7 @@ export default function ChatbotPage() {
                   >
                     <div className="flex justify-between items-start">
                         <p className="text-sm">{message.text}</p>
-                        {message.isSummary && (
+                        {message.sender === 'bot' && !message.text.startsWith('Summarizing') && message.id !== '1' && (
                             <Button size="icon" variant="ghost" className="ml-2 h-7 w-7 flex-shrink-0" onClick={() => handlePlayAudio(message)} disabled={audioState[message.id] === 'loading'}>
                             {audioState[message.id] === 'loading' ? <Loader2 className="h-4 w-4 animate-spin"/> : audioState[message.id] === 'playing' ? <Square className="h-4 w-4"/> : <Volume2 className="h-4 w-4"/>}
                             </Button>
