@@ -1,4 +1,5 @@
 
+
 export type SignUpForm = {
   fullName: string;
   email: string;
@@ -29,3 +30,22 @@ export type GroupFormData = {
     name: string;
     description: string;
 }
+
+export type Meet = {
+  id: string;
+  title: string;
+  agenda: string;
+  date: Date;
+  groupName: string;
+  groupId: string;
+  ownerId: string;
+  members: GroupMember[];
+  createdAt: Date;
+};
+
+export type MeetFormData = {
+  title: string;
+  agenda: string;
+  date: Date;
+  groupId: string;
+};
