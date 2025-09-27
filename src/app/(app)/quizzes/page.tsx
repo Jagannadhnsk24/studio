@@ -1,14 +1,14 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Wand2, Loader2, CheckCircle, XCircle, RotateCw } from 'lucide-react';
+import { Wand2, Loader2, CheckCircle, XCircle, RotateCw, History } from 'lucide-react';
 import { generateQuiz } from '@/ai/flows/ai-quiz-generation';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -21,6 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Separator } from '@/components/ui/separator';
 
 type Question = {
   question: string;
@@ -32,6 +33,12 @@ type Quiz = {
   questions: Question[];
 };
 
+type PastScore = {
+    notes: string;
+    score: number;
+    date: string;
+}
+
 export default function QuizzesPage() {
   const [notes, setNotes] = useState('');
   const [quizType, setQuizType] = useState('multiple choice');
@@ -42,8 +49,20 @@ export default function QuizzesPage() {
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState(0);
   const [showResultsDialog, setShowResultsDialog] = useState(false);
+  const [pastScores, setPastScores] = useState<PastScore[]>([]);
 
   const { toast } = useToast();
+
+  useEffect(() => {
+    try {
+        const storedScores = localStorage.getItem('quizScores');
+        if (storedScores) {
+            setPastScores(JSON.parse(storedScores));
+        }
+    } catch (error) {
+        console.error("Could not retrieve scores from local storage", error);
+    }
+  }, []);
 
   const handleGenerateQuiz = async () => {
     if (!notes) return;
@@ -80,7 +99,6 @@ export default function QuizzesPage() {
     e.preventDefault();
     let correctAnswers = 0;
     quiz?.questions.forEach((q, index) => {
-      // Case-insensitive comparison for short answers
       if (q.answer.toLowerCase() === userAnswers[index]?.toLowerCase()) {
         correctAnswers++;
       }
@@ -89,6 +107,20 @@ export default function QuizzesPage() {
     setScore(finalScore);
     setSubmitted(true);
     setShowResultsDialog(true);
+    
+    // Save to local storage
+    try {
+        const newScore: PastScore = {
+            notes: notes.substring(0, 50) + (notes.length > 50 ? '...' : ''),
+            score: finalScore,
+            date: new Date().toISOString(),
+        };
+        const updatedScores = [newScore, ...pastScores];
+        localStorage.setItem('quizScores', JSON.stringify(updatedScores));
+        setPastScores(updatedScores);
+    } catch (error) {
+        console.error("Could not save score to local storage", error);
+    }
   };
   
   const resetQuiz = () => {
@@ -96,6 +128,7 @@ export default function QuizzesPage() {
     setSubmitted(false);
     setUserAnswers({});
     setScore(0);
+    setNotes('');
   }
 
   const getOptionClass = (questionIndex: number, option: string) => {
@@ -181,6 +214,29 @@ export default function QuizzesPage() {
                )}
             </CardContent>
           </Card>
+           <Card>
+            <CardHeader>
+              <CardTitle className="font-headline flex items-center gap-2"><History className="h-5 w-5"/> Past Quiz Results</CardTitle>
+              <CardDescription>Your recent quiz scores are stored locally.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {pastScores.length > 0 ? (
+                    <ul className="space-y-4 text-sm">
+                        {pastScores.slice(0, 5).map((item, index) => (
+                            <li key={index}>
+                                <div className="flex justify-between items-center">
+                                    <p className="font-medium truncate pr-4" title={item.notes}>Quiz on "{item.notes}"</p>
+                                    <p className={cn("font-bold", item.score > 80 ? 'text-green-600' : item.score > 50 ? 'text-yellow-600' : 'text-red-600')}>{item.score.toFixed(0)}%</p>
+                                </div>
+                                <p className="text-muted-foreground text-xs">{new Date(item.date).toLocaleString()}</p>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">No past scores found.</p>
+                )}
+            </CardContent>
+          </Card>
         </div>
         <div className="lg:col-span-2">
           <Card className="min-h-[500px]">
@@ -237,6 +293,7 @@ export default function QuizzesPage() {
                           placeholder="Your answer..." 
                           onChange={(e) => handleAnswerChange(index, e.target.value)}
                           disabled={submitted}
+                          defaultValue={submitted ? userAnswers[index] : undefined}
                         />
                       )}
                        {submitted && userAnswers[index]?.toLowerCase() !== q.answer.toLowerCase() && (
