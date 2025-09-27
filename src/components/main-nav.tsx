@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpenCheck, LayoutDashboard, FolderKanban, CalendarClock, Bot, MessageSquarePlus, Settings, LogOut } from "lucide-react";
+import { BookOpenCheck, LayoutDashboard, FolderKanban, CalendarClock, Bot, MessageSquarePlus, Settings, LogOut, Users } from "lucide-react";
 import { SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { logOut } from "@/lib/firebase/auth";
@@ -16,6 +16,7 @@ export function MainNav() {
 
   const menuItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/groups", label: "Study Groups", icon: Users },
     { href: "/resources", label: "Resources", icon: FolderKanban },
     { href: "/meets", label: "Study Meets", icon: CalendarClock },
     { href: "/chatbot", label: "AI Chatbot", icon: Bot },
