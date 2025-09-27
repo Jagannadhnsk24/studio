@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useState, useRef } from 'react';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -29,13 +29,15 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { addResource } from '@/lib/firebase/firestore';
 import { uploadFile } from '@/lib/firebase/storage';
-import type { Resource, ResourceFormData, Group } from '@/types';
+import type { Resource, Group } from '@/types';
 
 const resourceFormSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
   groupId: z.string({ required_error: 'Please select a group.' }),
-  file: z.instanceof(File).refine(file => file.size > 0, 'A file is required.'),
+  file: z.any().refine((files) => files?.length == 1, 'A file is required.'),
 });
+
+type ResourceFormData = z.infer<typeof resourceFormSchema>;
 
 interface CreateResourceDialogProps {
   open: boolean;
@@ -48,21 +50,26 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const form = useForm<z.infer<typeof resourceFormSchema>>({
+  const form = useForm<ResourceFormData>({
     resolver: zodResolver(resourceFormSchema),
     defaultValues: {
       title: '',
+      groupId: undefined,
+      file: undefined,
     },
   });
 
-  const onSubmit = async (data: z.infer<typeof resourceFormSchema>) => {
+  const onSubmit = async (data: ResourceFormData) => {
     if (!user) return;
     setLoading(true);
 
+    const file = data.file[0] as File;
+
     try {
-      const filePath = `resources/${data.groupId}/${Date.now()}_${data.file.name}`;
-      const fileURL = await uploadFile(data.file, filePath);
+      const filePath = `resources/${data.groupId}/${Date.now()}_${file.name}`;
+      const fileURL = await uploadFile(file, filePath);
       
       const selectedGroup = groups.find(g => g.id === data.groupId);
       if (!selectedGroup) throw new Error("Selected group not found");
@@ -70,7 +77,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
       const resourceData = {
         title: data.title,
         fileURL,
-        fileType: data.file.name.split('.').pop()?.toUpperCase() || 'FILE',
+        fileType: file.name.split('.').pop()?.toUpperCase() || 'FILE',
         groupId: data.groupId,
         groupName: selectedGroup.name,
         uploaderId: user.uid,
@@ -154,21 +161,16 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
             <FormField
               control={form.control}
               name="file"
-              render={({ field: { onChange, value, ...rest } }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>File</FormLabel>
                   <FormControl>
                     <div className="relative">
                        <Input 
                         type="file" 
-                        className="w-full h-full absolute inset-0 opacity-0 cursor-pointer"
-                        onChange={(e) => onChange(e.target.files?.[0])} 
-                        {...rest}
+                        className="w-full h-10"
+                        {...form.register('file')}
                       />
-                      <Button type="button" variant="outline" className="w-full pointer-events-none">
-                        <FileUp className="mr-2 h-4 w-4" />
-                        <span>{value?.name || "Select a file"}</span>
-                      </Button>
                     </div>
                   </FormControl>
                   <FormMessage />

@@ -93,21 +93,18 @@ export const addResource = async (resourceData: Omit<Resource, 'id' | 'createdAt
 };
 
 export const getGroupsForUser = async (userId: string): Promise<Group[]> => {
+  if (!userId) return [];
   try {
     const groupsQuery = query(collection(db, 'groups'), where('memberIds', 'array-contains', userId));
     
     const querySnapshot = await getDocs(groupsQuery);
-    const groups: Group[] = [];
-    querySnapshot.forEach(doc => {
+    const groups: Group[] = querySnapshot.docs.map(doc => {
       const data = doc.data();
-      groups.push({
+      return {
         id: doc.id,
-        name: data.name,
-        description: data.description,
-        ownerId: data.ownerId,
-        members: data.members,
+        ...data,
         createdAt: data.createdAt?.toDate(),
-      } as Group);
+      } as Group;
     });
     return groups;
   } catch (e) {
@@ -138,7 +135,7 @@ export const getResourcesForUser = async (userId: string): Promise<Resource[]> =
                 fileType: data.fileType,
                 groupName: data.groupName,
                 groupId: data.groupId,
-                uploaderId: data.uploaderId,
+uploaderId: data.uploaderId,
                 uploaderName: data.uploaderName,
                 createdAt: data.createdAt?.toDate(),
             } as Resource);
