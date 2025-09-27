@@ -21,7 +21,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Separator } from '@/components/ui/separator';
 
 type Question = {
   question: string;
@@ -97,9 +96,17 @@ export default function QuizzesPage() {
 
   const handleSubmitQuiz = (e: React.FormEvent) => {
     e.preventDefault();
+    if (Object.keys(userAnswers).length !== quiz?.questions.length) {
+        toast({
+            variant: 'destructive',
+            title: 'Incomplete Quiz',
+            description: 'Please answer all questions before submitting.'
+        });
+        return;
+    }
     let correctAnswers = 0;
     quiz?.questions.forEach((q, index) => {
-      if (q.answer.toLowerCase() === userAnswers[index]?.toLowerCase()) {
+      if (q.answer.toLowerCase().trim() === userAnswers[index]?.toLowerCase().trim()) {
         correctAnswers++;
       }
     });
@@ -134,8 +141,8 @@ export default function QuizzesPage() {
   const getOptionClass = (questionIndex: number, option: string) => {
     if (!submitted) return '';
     const question = quiz!.questions[questionIndex];
-    const isCorrect = option === question.answer;
-    const isUserChoice = userAnswers[questionIndex] === option;
+    const isCorrect = option.toLowerCase().trim() === question.answer.toLowerCase().trim();
+    const isUserChoice = userAnswers[questionIndex]?.toLowerCase().trim() === option.toLowerCase().trim();
 
     if (isCorrect) return 'text-green-600 font-medium';
     if (isUserChoice && !isCorrect) return 'text-red-600 line-through';
@@ -145,7 +152,7 @@ export default function QuizzesPage() {
   const getAnswerIcon = (questionIndex: number) => {
     if (!submitted) return null;
     const question = quiz!.questions[questionIndex];
-    const isCorrect = question.answer.toLowerCase() === userAnswers[questionIndex]?.toLowerCase();
+    const isCorrect = question.answer.toLowerCase().trim() === userAnswers[questionIndex]?.toLowerCase().trim();
     
     if (isCorrect) {
       return <CheckCircle className="h-5 w-5 text-green-500 ml-2" />;
@@ -265,7 +272,7 @@ export default function QuizzesPage() {
                     <div key={index}>
                       <p className="font-medium mb-4 flex items-center">{index + 1}. {q.question} {getAnswerIcon(index)}</p>
                       {q.options && q.options.length > 0 && (
-                        <RadioGroup onValueChange={(value) => handleAnswerChange(index, value)} disabled={submitted}>
+                        <RadioGroup onValueChange={(value) => handleAnswerChange(index, value)} disabled={submitted} value={userAnswers[index]}>
                           {q.options.map((option, i) => (
                             <div key={i} className="flex items-center space-x-2">
                               <RadioGroupItem value={option} id={`q${index}-o${i}`} />
@@ -277,7 +284,7 @@ export default function QuizzesPage() {
                         </RadioGroup>
                       )}
                       {quizType === 'true/false' && !q.options && (
-                          <RadioGroup onValueChange={(value) => handleAnswerChange(index, value)} disabled={submitted}>
+                          <RadioGroup onValueChange={(value) => handleAnswerChange(index, value)} disabled={submitted} value={userAnswers[index]}>
                               <div className="flex items-center space-x-2">
                                   <RadioGroupItem value="True" id={`q${index}-o-true`} />
                                   <Label htmlFor={`q${index}-o-true`} className={cn("cursor-pointer", getOptionClass(index, "True"))}>True</Label>
@@ -293,10 +300,10 @@ export default function QuizzesPage() {
                           placeholder="Your answer..." 
                           onChange={(e) => handleAnswerChange(index, e.target.value)}
                           disabled={submitted}
-                          defaultValue={submitted ? userAnswers[index] : undefined}
+                          value={userAnswers[index] || ''}
                         />
                       )}
-                       {submitted && userAnswers[index]?.toLowerCase() !== q.answer.toLowerCase() && (
+                       {submitted && userAnswers[index]?.toLowerCase().trim() !== q.answer.toLowerCase().trim() && (
                           <p className="text-sm text-green-600 mt-2">Correct answer: {q.answer}</p>
                         )}
                     </div>
@@ -314,7 +321,7 @@ export default function QuizzesPage() {
             <AlertDialogTitle className="font-headline text-center text-2xl">Quiz Results</AlertDialogTitle>
             <AlertDialogDescription className="text-center">
               You scored
-              <div className="text-4xl font-bold my-4 text-primary">{score.toFixed(0)}%</div>
+              <div className={cn("text-4xl font-bold my-4", score > 80 ? 'text-green-600' : score > 50 ? 'text-yellow-600' : 'text-red-600')}>{score.toFixed(0)}%</div>
               Review your answers to see where you can improve.
             </AlertDialogDescription>
           </AlertDialogHeader>

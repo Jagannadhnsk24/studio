@@ -35,6 +35,7 @@ export const getGroups = async (): Promise<Group[]> => {
         description: data.description,
         ownerId: data.ownerId,
         members: data.members,
+        memberIds: data.memberIds,
         createdAt: data.createdAt?.toDate(), // Convert Firestore Timestamp to Date
        } as Group);
     });

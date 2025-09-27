@@ -64,7 +64,7 @@ export default function MeetsPage() {
           createdAt: new Date(),
           date: new Date(newMeetData.date),
         };
-        setMeets(prev => [displayMeet, ...prev]);
+        setMeets(prev => [displayMeet, ...prev].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
     } catch (error) {
         console.error("Failed to create meet:", error);
     }
@@ -120,7 +120,7 @@ export default function MeetsPage() {
                   <Clock className="mr-2 h-4 w-4 flex-shrink-0" />
                   <span>{new Date(meet.date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span>
                 </div>
-                <p className="text-sm leading-relaxed pt-2 border-t">{meet.agenda}</p>
+                <p className="text-sm leading-relaxed pt-2 border-t line-clamp-3">{meet.agenda}</p>
               </CardContent>
               <CardFooter className="flex justify-between items-center">
                   <div className="flex items-center -space-x-2">
