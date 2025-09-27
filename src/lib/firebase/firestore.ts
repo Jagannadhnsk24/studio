@@ -10,7 +10,13 @@ export const addGroup = async (groupData: Omit<Group, 'id' | 'createdAt'>) => {
       ...groupData,
       createdAt: serverTimestamp(),
     });
-    return docRef.id;
+    const docSnap = await getDoc(docRef);
+    const data = docSnap.data();
+    return {
+        id: docSnap.id,
+        ...data,
+        createdAt: data?.createdAt?.toDate(),
+    } as Group;
   } catch (e) {
     console.error('Error adding document: ', e);
     throw e;

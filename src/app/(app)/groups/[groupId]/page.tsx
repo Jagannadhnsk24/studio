@@ -130,8 +130,8 @@ export default function GroupDetailsPage() {
                     {group.members.map(member => (
                         <div key={member.id} className="flex items-center gap-3">
                             <Avatar className="h-9 w-9">
-                                <AvatarImage src={member.photoURL} />
-                                <AvatarFallback>{member.name ? member.name.charAt(0) : 'U'}</AvatarFallback>
+                                <AvatarImage src={member.photoURL} alt={member.name} />
+                                <AvatarFallback>{member.name ? member.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                             </Avatar>
                             <div>
                                 <p className="text-sm font-medium">{member.name}</p>

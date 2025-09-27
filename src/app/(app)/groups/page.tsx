@@ -43,7 +43,7 @@ export default function GroupsPage() {
     const groupMembers = [{
       id: user.uid,
       name: user.displayName || 'Anonymous',
-      photoURL: user.photoURL || `https://picsum.photos/seed/${user.uid}/32/32`
+      photoURL: user.photoURL || ''
     }];
     
     const newGroup = {
@@ -54,8 +54,8 @@ export default function GroupsPage() {
     };
 
     try {
-        const groupId = await addGroup(newGroup);
-        setGroups(prev => [{...newGroup, id: groupId, createdAt: new Date() }, ...prev]);
+        const newGroupWithId = await addGroup(newGroup);
+        setGroups(prev => [newGroupWithId, ...prev]);
     } catch (error) {
         console.error("Failed to create group:", error);
     }
@@ -102,8 +102,8 @@ export default function GroupsPage() {
                   <div className="flex items-center -space-x-2">
                       {group.members.slice(0, 5).map((member) => (
                           <Avatar key={member.id} className="h-8 w-8 border-2 border-card">
-                              <AvatarImage src={member.photoURL} />
-                              <AvatarFallback>{member.name ? member.name.charAt(0) : 'U'}</AvatarFallback>
+                              <AvatarImage src={member.photoURL} alt={member.name} />
+                              <AvatarFallback>{member.name ? member.name.charAt(0).toUpperCase() : 'U'}</AvatarFallback>
                           </Avatar>
                       ))}
                       {group.members.length > 5 && <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium border-2 border-card">+{group.members.length - 5}</div>}
