@@ -1,3 +1,6 @@
+
+'use client';
+
 import {
   Card,
   CardContent,
@@ -17,12 +20,15 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, PlusCircle } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Dashboard() {
+  const { user } = useAuth();
+
   return (
     <div className="space-y-6">
        <div>
-        <h1 className="text-3xl font-bold font-headline">Welcome back!</h1>
+        <h1 className="text-3xl font-bold font-headline">Welcome back, {user?.displayName?.split(' ')[0]}!</h1>
         <p className="text-muted-foreground">Here&apos;s a quick overview of your day.</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
