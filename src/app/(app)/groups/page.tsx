@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Card,
   CardContent,
@@ -109,7 +110,9 @@ export default function GroupsPage() {
                   </div>
               </CardContent>
               <CardFooter className="flex justify-between items-center">
-                <Button variant="outline">View Group</Button>
+                <Link href={`/groups/${group.id}`} passHref>
+                  <Button variant="outline">View Group</Button>
+                </Link>
                 <Button variant="ghost" size="icon">
                     <Settings className="h-5 w-5 text-muted-foreground" />
                 </Button>

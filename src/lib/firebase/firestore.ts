@@ -1,6 +1,6 @@
 
 
-import { collection, addDoc, getDocs, serverTimestamp, query, orderBy, where, documentId } from 'firebase/firestore';
+import { collection, addDoc, getDocs, serverTimestamp, query, orderBy, where, documentId, doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Group, GroupFormData, Meet, MeetFormData, Resource, ResourceFormData } from '@/types';
 
@@ -39,6 +39,29 @@ export const getGroups = async (): Promise<Group[]> => {
     return [];
   }
 };
+
+export const getGroupById = async (groupId: string): Promise<Group | null> => {
+    try {
+        const docRef = doc(db, 'groups', groupId);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: data.createdAt?.toDate(),
+            } as Group;
+        } else {
+            console.log("No such document!");
+            return null;
+        }
+    } catch (e) {
+        console.error('Error getting document:', e);
+        return null;
+    }
+};
+
 
 export const addMeet = async (meetData: Omit<Meet, 'id' | 'createdAt' | 'date'> & { date: Date }) => {
   try {
@@ -135,7 +158,7 @@ export const getResourcesForUser = async (userId: string): Promise<Resource[]> =
                 fileType: data.fileType,
                 groupName: data.groupName,
                 groupId: data.groupId,
-uploaderId: data.uploaderId,
+                uploaderId: data.uploaderId,
                 uploaderName: data.uploaderName,
                 createdAt: data.createdAt?.toDate(),
             } as Resource);
@@ -144,6 +167,33 @@ uploaderId: data.uploaderId,
         return resources;
     } catch (e) {
         console.error('Error getting resources: ', e);
+        return [];
+    }
+};
+
+export const getResourcesForGroup = async (groupId: string): Promise<Resource[]> => {
+    if (!groupId) return [];
+    try {
+        const q = query(collection(db, 'resources'), where('groupId', '==', groupId), orderBy('createdAt', 'desc'));
+        const querySnapshot = await getDocs(q);
+        const resources: Resource[] = [];
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            resources.push({
+                id: doc.id,
+                title: data.title,
+                fileURL: data.fileURL,
+                fileType: data.fileType,
+                groupId: data.groupId,
+                groupName: data.groupName,
+                uploaderId: data.uploaderId,
+                uploaderName: data.uploaderName,
+                createdAt: data.createdAt?.toDate(),
+            } as Resource);
+        });
+        return resources;
+    } catch (e) {
+        console.error('Error getting resources for group: ', e);
         return [];
     }
 };
