@@ -18,7 +18,7 @@ export type GroupMember = {
 };
 
 export type Group = {
-  id: string;
+  id:string;
   name: string;
   description: string;
   ownerId: string;
@@ -48,4 +48,22 @@ export type MeetFormData = {
   agenda: string;
   date: Date;
   groupId: string;
+};
+
+export type Resource = {
+  id: string;
+  title: string;
+  fileURL: string;
+  fileType: string;
+  groupId: string;
+  groupName: string;
+  uploaderId: string;
+  uploaderName: string;
+  createdAt: Date;
+};
+
+export type ResourceFormData = {
+  title: string;
+  groupId: string;
+  file: File;
 };

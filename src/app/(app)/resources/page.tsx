@@ -1,4 +1,7 @@
 
+'use client';
+
+import { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
@@ -16,7 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { MoreHorizontal, Upload, MessageCircle } from "lucide-react";
+import { MoreHorizontal, Upload, MessageCircle, Download, Loader2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,19 +27,46 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const resources = [
-  { id: 1, title: "Quantum Mechanics Cheatsheet", type: "PDF", subject: "Physics", uploader: "Jane Doe", uploaded: "2024-05-18" },
-  { id: 2, title: "Organic Reactions Summary", type: "DOCX", subject: "Chemistry", uploader: "John Smith", uploaded: "2024-05-16" },
-  { id: 3, title: "WWII Timeline", type: "PDF", subject: "History", uploader: "Emily White", uploaded: "2024-05-12" },
-  { id: 4, title: "Calculus Formulas", type: "PDF", subject: "Mathematics", uploader: "You", uploaded: "2024-05-10" },
-  { id: 5, title: "Cell Biology Notes", type: "DOCX", subject: "Biology", uploader: "Chris Green", uploaded: "2024-05-09" },
-  { id: 6, title: "Intro to Python Slides", type: "PPTX", subject: "CompSci", uploader: "Alex Ray", uploaded: "2024-05-08" },
-];
+import { useAuth } from '@/hooks/use-auth';
+import type { Resource, Group } from '@/types';
+import { getResourcesForUser, getGroups } from '@/lib/firebase/firestore';
+import { CreateResourceDialog } from '@/components/create-resource-dialog';
 
 export default function ResourcesPage() {
+  const { user } = useAuth();
+  const [resources, setResources] = useState<Resource[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
+
+  useEffect(() => {
+    const fetchResourcesAndGroups = async () => {
+      if (!user) return;
+      setLoading(true);
+      const [fetchedResources, fetchedGroups] = await Promise.all([
+        getResourcesForUser(user.uid),
+        getGroups()
+      ]);
+      setResources(fetchedResources);
+      setGroups(fetchedGroups.filter(g => g.members.some(m => m.id === user.uid)));
+      setLoading(false);
+    };
+
+    fetchResourcesAndGroups();
+  }, [user]);
+
+  const handleResourceCreated = (newResource: Resource) => {
+    setResources(prev => [newResource, ...prev]);
+  };
+
   return (
     <Card>
+       <CreateResourceDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        onResourceCreated={handleResourceCreated}
+        groups={groups}
+      />
       <CardHeader>
         <div className="flex items-start md:items-center justify-between flex-col md:flex-row gap-4">
           <div>
@@ -45,62 +75,84 @@ export default function ResourcesPage() {
               Find and share study materials with your groups.
             </CardDescription>
           </div>
-          <Button>
+          <Button onClick={() => setCreateDialogOpen(true)} disabled={groups.length === 0}>
             <Upload className="mr-2 h-4 w-4" />
             Upload Resource
           </Button>
         </div>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead className="hidden sm:table-cell">Type</TableHead>
-              <TableHead>Subject</TableHead>
-              <TableHead className="hidden md:table-cell">Uploader</TableHead>
-              <TableHead className="hidden md:table-cell">Uploaded</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {resources.map((resource) => (
-              <TableRow key={resource.id}>
-                <TableCell className="font-medium">{resource.title}</TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  <Badge variant="secondary">{resource.type}</Badge>
-                </TableCell>
-                <TableCell>{resource.subject}</TableCell>
-                <TableCell className="hidden md:table-cell">{resource.uploader}</TableCell>
-                <TableCell className="hidden md:table-cell">{resource.uploaded}</TableCell>
-                <TableCell>
-                  <div className="flex items-center justify-end gap-2">
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <MessageCircle className="h-4 w-4 text-muted-foreground" />
-                      <span className="sr-only">Comments</span>
-                    </Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>Download</DropdownMenuItem>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </TableCell>
+         {loading ? (
+            <div className="flex justify-center items-center h-64">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        ) : resources.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground rounded-lg border-2 border-dashed">
+                <Upload className="h-12 w-12 mb-4" />
+                <h3 className="font-semibold text-xl mb-2">No resources shared yet.</h3>
+                <p className="text-sm">
+                    {groups.length > 0 ? 'Click "Upload Resource" to share a file.' : 'You need to join or create a group to share resources.'}
+                </p>
+            </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead className="hidden sm:table-cell">Type</TableHead>
+                <TableHead>Group</TableHead>
+                <TableHead className="hidden md:table-cell">Uploader</TableHead>
+                <TableHead className="hidden md:table-cell">Uploaded</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {resources.map((resource) => (
+                <TableRow key={resource.id}>
+                  <TableCell className="font-medium">{resource.title}</TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <Badge variant="secondary">{resource.fileType}</Badge>
+                  </TableCell>
+                  <TableCell>{resource.groupName}</TableCell>
+                  <TableCell className="hidden md:table-cell">{resource.uploaderName}</TableCell>
+                  <TableCell className="hidden md:table-cell">{resource.createdAt.toLocaleDateString()}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center justify-end gap-2">
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MessageCircle className="h-4 w-4 text-muted-foreground" />
+                        <span className="sr-only">Comments</span>
+                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button aria-haspopup="true" size="icon" variant="ghost" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem asChild>
+                            <a href={resource.fileURL} target="_blank" rel="noopener noreferrer" className="flex items-center">
+                              <Download className="mr-2 h-4 w-4"/> Download
+                            </a>
+                          </DropdownMenuItem>
+                          {resource.uploaderId === user?.uid && (
+                            <>
+                              <DropdownMenuItem>Edit</DropdownMenuItem>
+                              <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </CardContent>
     </Card>
   );

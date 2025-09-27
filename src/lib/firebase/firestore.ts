@@ -1,8 +1,8 @@
 
 
-import { collection, addDoc, getDocs, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, getDocs, serverTimestamp, query, orderBy, where, documentId } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Group, GroupFormData, Meet, MeetFormData } from '@/types';
+import type { Group, GroupFormData, Meet, MeetFormData, Resource, ResourceFormData } from '@/types';
 
 export const addGroup = async (groupData: Omit<Group, 'id' | 'createdAt'>) => {
   try {
@@ -77,4 +77,55 @@ export const getMeets = async (): Promise<Meet[]> => {
     console.error('Error getting documents: ', e);
     return [];
   }
+};
+
+export const addResource = async (resourceData: Omit<Resource, 'id' | 'createdAt'>) => {
+    try {
+        const docRef = await addDoc(collection(db, 'resources'), {
+            ...resourceData,
+            createdAt: serverTimestamp(),
+        });
+        return docRef.id;
+    } catch (e) {
+        console.error('Error adding document: ', e);
+        throw e;
+    }
+};
+
+export const getResourcesForUser = async (userId: string): Promise<Resource[]> => {
+    try {
+        // First, get all groups the user is a member of
+        const groupsQuery = query(collection(db, 'groups'), where('members', 'array-contains', { id: userId }));
+        const groupsSnapshot = await getDocs(groupsQuery);
+        const groupIds = groupsSnapshot.docs.map(doc => doc.id);
+
+        if (groupIds.length === 0) {
+            return [];
+        }
+
+        // Then, get all resources for those groups
+        const resourcesQuery = query(collection(db, 'resources'), where('groupId', 'in', groupIds), orderBy('createdAt', 'desc'));
+        const resourcesSnapshot = await getDocs(resourcesQuery);
+
+        const resources: Resource[] = [];
+        resourcesSnapshot.forEach((doc) => {
+            const data = doc.data();
+            resources.push({
+                id: doc.id,
+                title: data.title,
+                fileURL: data.fileURL,
+                fileType: data.fileType,
+                groupName: data.groupName,
+                groupId: data.groupId,
+                uploaderId: data.uploaderId,
+                uploaderName: data.uploaderName,
+                createdAt: data.createdAt?.toDate(),
+            } as Resource);
+        });
+
+        return resources;
+    } catch (e) {
+        console.error('Error getting resources: ', e);
+        return [];
+    }
 };
