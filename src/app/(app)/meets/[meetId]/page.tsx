@@ -3,21 +3,37 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { getMeetById } from '@/lib/firebase/firestore';
+import { getMeetById, deleteMeet } from '@/lib/firebase/firestore';
 import type { Meet } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Calendar, Clock, ArrowLeft, Video, Link as LinkIcon } from 'lucide-react';
+import { Loader2, Users, Calendar, Clock, ArrowLeft, Video, Link as LinkIcon, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useAuth } from '@/hooks/use-auth';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useToast } from '@/hooks/use-toast';
 
 export default function MeetDetailsPage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const meetId = params.meetId as string;
 
   const [meet, setMeet] = useState<Meet | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!meetId) return;
@@ -36,6 +52,28 @@ export default function MeetDetailsPage() {
 
     fetchMeetData();
   }, [meetId]);
+  
+  const handleDeleteMeet = async () => {
+    if (!meet) return;
+    setIsDeleting(true);
+    try {
+      await deleteMeet(meet.id);
+      toast({
+        title: 'Meet Deleted',
+        description: `"${meet.title}" has been successfully deleted.`,
+      });
+      router.push('/meets');
+    } catch (error) {
+      console.error("Failed to delete meet:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Deletion Failed',
+        description: 'There was an error deleting the meet. Please try again.',
+      });
+      setIsDeleting(false);
+    }
+  };
+
 
   if (loading) {
     return (
@@ -57,6 +95,8 @@ export default function MeetDetailsPage() {
     );
   }
 
+  const isOwner = user?.uid === meet.ownerId;
+
   return (
     <div className="space-y-6">
        <div>
@@ -68,13 +108,39 @@ export default function MeetDetailsPage() {
                 <h1 className="text-3xl font-bold font-headline">{meet.title}</h1>
                 <p className="text-muted-foreground">{meet.groupName}</p>
             </div>
-            {meet.meetUrl && (
-                <Button asChild size="lg">
-                    <a href={meet.meetUrl} target="_blank" rel="noopener noreferrer">
-                        <Video className="mr-2 h-5 w-5"/> Launch Meet
-                    </a>
-                </Button>
-            )}
+            <div className="flex items-center gap-2">
+              {meet.meetUrl && (
+                  <Button asChild size="lg">
+                      <a href={meet.meetUrl} target="_blank" rel="noopener noreferrer">
+                          <Video className="mr-2 h-5 w-5"/> Launch Meet
+                      </a>
+                  </Button>
+              )}
+              {isOwner && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="icon" disabled={isDeleting}>
+                      <Trash2 className="h-5 w-5" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Are you sure you want to delete this meet?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete the study meet titled "{meet.title}".
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleDeleteMeet} disabled={isDeleting}>
+                        {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
         </div>
       </div>
       

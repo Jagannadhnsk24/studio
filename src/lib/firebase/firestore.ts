@@ -1,5 +1,5 @@
 
-import { collection, addDoc, getDocs, serverTimestamp, query, orderBy, where, documentId, doc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, serverTimestamp, query, orderBy, where, documentId, doc, getDoc, deleteDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Group, GroupFormData, Meet, MeetFormData, Resource, ResourceFormData } from '@/types';
 
@@ -128,6 +128,16 @@ export const getMeetById = async (meetId: string): Promise<Meet | null> => {
     } catch (e) {
         console.error('Error getting meet document:', e);
         return null;
+    }
+};
+
+export const deleteMeet = async (meetId: string): Promise<void> => {
+    try {
+        const docRef = doc(db, 'meets', meetId);
+        await deleteDoc(docRef);
+    } catch (e) {
+        console.error('Error deleting meet document:', e);
+        throw e;
     }
 };
 
