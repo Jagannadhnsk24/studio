@@ -19,8 +19,6 @@ export function MainNav() {
     { href: "/groups", label: "Study Groups", icon: Users },
     { href: "/resources", label: "Resources", icon: FolderKanban },
     { href: "/meets", label: "Study Meets", icon: CalendarClock },
-    { href: "/chatbot", label: "AI Chatbot", icon: Bot },
-    { href: "/quizzes", label: "Quizzes", icon: MessageSquarePlus },
   ];
 
   const handleLogout = async () => {
