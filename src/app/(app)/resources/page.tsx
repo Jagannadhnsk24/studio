@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from '@/hooks/use-auth';
 import type { Resource, Group } from '@/types';
-import { getResourcesForUser, getGroups } from '@/lib/firebase/firestore';
+import { getResourcesForUser, getGroupsForUser } from '@/lib/firebase/firestore';
 import { CreateResourceDialog } from '@/components/create-resource-dialog';
 
 export default function ResourcesPage() {
@@ -45,7 +45,7 @@ export default function ResourcesPage() {
       setLoading(true);
       const [fetchedResources, fetchedGroups] = await Promise.all([
         getResourcesForUser(user.uid),
-        getGroups()
+        getGroupsForUser(user.uid)
       ]);
       setResources(fetchedResources);
       setGroups(fetchedGroups.filter(g => g.members.some(m => m.id === user.uid)));

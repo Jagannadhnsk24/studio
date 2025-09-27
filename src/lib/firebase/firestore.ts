@@ -95,9 +95,21 @@ export const addResource = async (resourceData: Omit<Resource, 'id' | 'createdAt
 export const getResourcesForUser = async (userId: string): Promise<Resource[]> => {
     try {
         // First, get all groups the user is a member of
-        const groupsQuery = query(collection(db, 'groups'), where('members', 'array-contains', { id: userId }));
-        const groupsSnapshot = await getDocs(groupsQuery);
-        const groupIds = groupsSnapshot.docs.map(doc => doc.id);
+        const groupsQuery = query(collection(db, 'groups'), where('members', 'array-contains', { id: userId, name: '', photoURL: '' }));
+        const userGroupsQuery = query(collection(db, 'groups'), where('ownerId', '==', userId));
+        
+        const [memberGroupsSnapshot, ownerGroupsSnapshot] = await Promise.all([
+          getDocs(groupsQuery),
+          getDocs(userGroupsQuery),
+        ]);
+
+        const groupIds: string[] = [];
+        memberGroupsSnapshot.forEach((doc) => {
+          if(!groupIds.includes(doc.id)) groupIds.push(doc.id);
+        });
+        ownerGroupsSnapshot.forEach((doc) => {
+            if(!groupIds.includes(doc.id)) groupIds.push(doc.id);
+        });
 
         if (groupIds.length === 0) {
             return [];
@@ -128,4 +140,35 @@ export const getResourcesForUser = async (userId: string): Promise<Resource[]> =
         console.error('Error getting resources: ', e);
         return [];
     }
+};
+
+export const getGroupsForUser = async (userId: string): Promise<Group[]> => {
+  try {
+    const q = query(
+      collection(db, 'groups'),
+      where('members', 'array-contains', {
+        id: userId,
+        name: '',
+        photoURL: '',
+      })
+    );
+
+    const querySnapshot = await getDocs(q);
+    const groups: Group[] = [];
+    querySnapshot.forEach(doc => {
+      const data = doc.data();
+      groups.push({
+        id: doc.id,
+        name: data.name,
+        description: data.description,
+        ownerId: data.ownerId,
+        members: data.members,
+        createdAt: data.createdAt?.toDate(),
+      } as Group);
+    });
+    return groups;
+  } catch (e) {
+    console.error('Error getting groups for user: ', e);
+    return [];
+  }
 };
