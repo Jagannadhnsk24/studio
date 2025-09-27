@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpenCheck, LayoutDashboard, FolderKanban, CalendarClock, Bot, MessageSquarePlus, Settings, LogOut, Users } from "lucide-react";
+import { BookOpenCheck, LayoutDashboard, FolderKanban, CalendarClock, Bot, Settings, LogOut, Users, Wand2 } from "lucide-react";
 import { SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { logOut } from "@/lib/firebase/auth";
@@ -19,6 +19,11 @@ export function MainNav() {
     { href: "/groups", label: "Study Groups", icon: Users },
     { href: "/resources", label: "Resources", icon: FolderKanban },
     { href: "/meets", label: "Study Meets", icon: CalendarClock },
+  ];
+
+  const aiMenuItems = [
+    { href: "/chatbot", label: "AI Assistant", icon: Bot },
+    { href: "/quizzes", label: "AI Quizzes", icon: Wand2 },
   ];
 
   const handleLogout = async () => {
@@ -45,6 +50,19 @@ export function MainNav() {
       <SidebarContent className="p-2">
         <SidebarMenu>
           {menuItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <Link href={item.href}>
+                <SidebarMenuButton isActive={pathname.startsWith(item.href)}>
+                  <item.icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+        <Separator className="my-2" />
+         <SidebarMenu>
+          {aiMenuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <Link href={item.href}>
                 <SidebarMenuButton isActive={pathname.startsWith(item.href)}>
