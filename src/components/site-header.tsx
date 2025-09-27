@@ -19,6 +19,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { logOut } from '@/lib/firebase/auth';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import { ThemeToggle } from './theme-toggle';
 
 export function SiteHeader() {
   const { user } = useAuth();
@@ -57,6 +58,7 @@ export function SiteHeader() {
             />
           </div>
         </form>
+        <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="rounded-full">
