@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useState, useRef, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, FileUp } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { addResource } from '@/lib/firebase/firestore';
@@ -44,23 +44,29 @@ interface CreateResourceDialogProps {
   onOpenChange: (open: boolean) => void;
   onResourceCreated: (resource: Resource) => void;
   groups: Group[];
+  defaultGroupId?: string;
 }
 
-export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, groups }: CreateResourceDialogProps) {
+export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, groups, defaultGroupId }: CreateResourceDialogProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<ResourceFormData>({
     resolver: zodResolver(resourceFormSchema),
     defaultValues: {
       title: '',
-      groupId: undefined,
+      groupId: defaultGroupId || undefined,
       file: undefined,
     },
   });
 
+  useEffect(() => {
+    if (defaultGroupId) {
+      form.setValue('groupId', defaultGroupId);
+    }
+  }, [defaultGroupId, form]);
+  
   const onSubmit = async (data: ResourceFormData) => {
     if (!user) return;
     setLoading(true);
@@ -106,14 +112,23 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
       setLoading(false);
     }
   };
+  
+  // Reset form when dialog is closed
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!loading) {
+      onOpenChange(isOpen);
+      if (!isOpen) {
+        form.reset({
+          title: '',
+          groupId: defaultGroupId || undefined,
+          file: undefined,
+        });
+      }
+    }
+  };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => {
-      if (!loading) {
-        onOpenChange(isOpen);
-        if(!isOpen) form.reset();
-      }
-    }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="font-headline">Upload a New Resource</DialogTitle>
@@ -136,49 +151,52 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
                 </FormItem>
               )}
             />
-             <FormField
-              control={form.control}
-              name="groupId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Share with Group</FormLabel>
-                   <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a group to share with" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {groups.map(group => (
-                        <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {!defaultGroupId && (
+               <FormField
+                control={form.control}
+                name="groupId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Share with Group</FormLabel>
+                     <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a group to share with" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {groups.map(group => (
+                          <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name="file"
-              render={({ field }) => (
+              render={({ field: { onChange, value, ...rest } }) => (
                 <FormItem>
                   <FormLabel>File</FormLabel>
                   <FormControl>
-                    <div className="relative">
                        <Input 
                         type="file" 
                         className="w-full h-10"
-                        {...form.register('file')}
+                        onChange={(e) => {
+                           form.setValue('file', e.target.files)
+                        }}
+                        {...rest}
                       />
-                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
+              <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} disabled={loading}>
                 Cancel
               </Button>
               <Button type="submit" disabled={loading}>
