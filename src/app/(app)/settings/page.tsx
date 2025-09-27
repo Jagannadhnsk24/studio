@@ -1,10 +1,16 @@
+
+'use client';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function SettingsPage() {
+  const { user } = useAuth();
+
   return (
     <div className="space-y-6">
       <div>
@@ -29,11 +35,11 @@ export default function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="full-name">Full Name</Label>
-                <Input id="full-name" defaultValue="John Doe" />
+                <Input id="full-name" defaultValue={user?.displayName || ''} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" defaultValue="m@example.com" />
+                <Input id="email" type="email" defaultValue={user?.email || ''} readOnly />
               </div>
               <Button>Update Profile</Button>
             </CardContent>
