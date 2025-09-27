@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "physics",
+      "description": "Abstract image related to physics",
+      "imageUrl": "https://images.unsplash.com/photo-1758314896569-b3639ee707c4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxwaHlzaWNzJTIwYWJzdHJhY3R8ZW58MHx8fHwxNzU4ODczNDQzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "physics abstract"
+    },
+    {
+      "id": "chemistry",
+      "description": "Abstract image related to chemistry",
+      "imageUrl": "https://images.unsplash.com/photo-1758314896569-b3639ee707c4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjaGVtaXN0cnklMjBhYnN0cmFjdHxlbnwwfHx8fDE3NTg4NzM0NDN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "chemistry abstract"
+    },
+    {
+      "id": "history",
+      "description": "Abstract image related to history",
+      "imageUrl": "https://images.unsplash.com/photo-1726746257060-ff60ee36d482?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxoaXN0b3J5JTIwYWJzdHJhY3R8ZW58MHx8fHwxNzU4ODczNDQzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "history abstract"
+    },
+    {
+      "id": "document-abstract-1",
+      "description": "Abstract image for a document",
+      "imageUrl": "https://images.unsplash.com/photo-1703853378271-b064c3c538cf?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxkb2N1bWVudCUyMGFic3RyYWN0fGVufDB8fHx8MTc1ODk1NDQwNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "document abstract"
+    },
+    {
+      "id": "document-abstract-2",
+      "description": "Abstract image for another document",
+      "imageUrl": "https://images.unsplash.com/photo-1717994818194-5760d533cab6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxkb2N1bWVudCUyMGFic3RyYWN0fGVufDB8fHx8MTc1ODk1NDQwNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "document abstract"
+    },
+    {
+      "id": "document-abstract-3",
+      "description": "Abstract image for a third document",
+      "imageUrl": "https://images.unsplash.com/photo-1752361902641-507040a0c1fd?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxkb2N1bWVudCUyMGFic3RyYWN0fGVufDB8fHx8MTc1ODk1NDQwNHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "document abstract"
+    }
+  ]
 }

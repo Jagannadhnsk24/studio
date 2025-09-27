@@ -1,0 +1,65 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BookOpenCheck, LayoutDashboard, FolderKanban, CalendarClock, Bot, MessageSquarePlus, Settings, LogOut } from "lucide-react";
+import { SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+
+export function MainNav() {
+  const pathname = usePathname();
+
+  const menuItems = [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/resources", label: "Resources", icon: FolderKanban },
+    { href: "/meets", label: "Study Meets", icon: CalendarClock },
+    { href: "/chatbot", label: "AI Chatbot", icon: Bot },
+    { href: "/quizzes", label: "Quizzes", icon: MessageSquarePlus },
+  ];
+
+  return (
+    <>
+      <SidebarHeader>
+        <div className="flex items-center gap-2 p-2">
+            <BookOpenCheck className="h-8 w-8 text-primary" />
+            <span className="text-xl font-bold font-headline">StudyHub</span>
+        </div>
+      </SidebarHeader>
+      <SidebarContent className="p-2">
+        <SidebarMenu>
+          {menuItems.map((item) => (
+            <SidebarMenuItem key={item.href}>
+              <Link href={item.href}>
+                <SidebarMenuButton isActive={pathname.startsWith(item.href)}>
+                  <item.icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarContent>
+      <Separator />
+      <SidebarFooter className="p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <Link href="/settings">
+              <SidebarMenuButton isActive={pathname.startsWith("/settings")}>
+                <Settings className="h-5 w-5" />
+                <span>Settings</span>
+              </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <Link href="/login">
+                <SidebarMenuButton>
+                    <LogOut className="h-5 w-5" />
+                    <span>Logout</span>
+                </SidebarMenuButton>
+            </Link>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </>
+  );
+}
