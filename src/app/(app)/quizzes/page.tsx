@@ -8,9 +8,19 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Wand2, Loader2 } from 'lucide-react';
+import { Wand2, Loader2, CheckCircle, XCircle, RotateCw } from 'lucide-react';
 import { generateQuiz } from '@/ai/flows/ai-quiz-generation';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type Question = {
   question: string;
@@ -28,12 +38,20 @@ export default function QuizzesPage() {
   const [numberOfQuestions, setNumberOfQuestions] = useState('5');
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [loading, setLoading] = useState(false);
+  const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [score, setScore] = useState(0);
+  const [showResultsDialog, setShowResultsDialog] = useState(false);
+
   const { toast } = useToast();
 
   const handleGenerateQuiz = async () => {
     if (!notes) return;
     setLoading(true);
     setQuiz(null);
+    setSubmitted(false);
+    setUserAnswers({});
+    setScore(0);
 
     try {
       const result = await generateQuiz({
@@ -54,115 +72,200 @@ export default function QuizzesPage() {
     }
   };
 
+  const handleAnswerChange = (questionIndex: number, answer: string) => {
+    setUserAnswers((prev) => ({ ...prev, [questionIndex]: answer }));
+  };
+
+  const handleSubmitQuiz = (e: React.FormEvent) => {
+    e.preventDefault();
+    let correctAnswers = 0;
+    quiz?.questions.forEach((q, index) => {
+      // Case-insensitive comparison for short answers
+      if (q.answer.toLowerCase() === userAnswers[index]?.toLowerCase()) {
+        correctAnswers++;
+      }
+    });
+    const finalScore = (correctAnswers / (quiz?.questions.length || 1)) * 100;
+    setScore(finalScore);
+    setSubmitted(true);
+    setShowResultsDialog(true);
+  };
+  
+  const resetQuiz = () => {
+    setQuiz(null);
+    setSubmitted(false);
+    setUserAnswers({});
+    setScore(0);
+  }
+
+  const getOptionClass = (questionIndex: number, option: string) => {
+    if (!submitted) return '';
+    const question = quiz!.questions[questionIndex];
+    const isCorrect = option === question.answer;
+    const isUserChoice = userAnswers[questionIndex] === option;
+
+    if (isCorrect) return 'text-green-600 font-medium';
+    if (isUserChoice && !isCorrect) return 'text-red-600 line-through';
+    return 'text-muted-foreground';
+  };
+  
+  const getAnswerIcon = (questionIndex: number) => {
+    if (!submitted) return null;
+    const question = quiz!.questions[questionIndex];
+    const isCorrect = question.answer.toLowerCase() === userAnswers[questionIndex]?.toLowerCase();
+    
+    if (isCorrect) {
+      return <CheckCircle className="h-5 w-5 text-green-500 ml-2" />;
+    } else {
+      return <XCircle className="h-5 w-5 text-red-500 ml-2" />;
+    }
+  }
+
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div className="lg:col-span-1 space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Generate a Quiz</CardTitle>
-            <CardDescription>Create a quiz from your study materials.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="notes">Notes or Text</Label>
-              <Textarea
-                id="notes"
-                placeholder="Paste your notes here..."
-                className="min-h-[200px]"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="quiz-type">Quiz Type</Label>
-              <Select value={quizType} onValueChange={setQuizType}>
-                <SelectTrigger id="quiz-type">
-                  <SelectValue placeholder="Select a quiz type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="multiple choice">Multiple Choice</SelectItem>
-                  <SelectItem value="true/false">True/False</SelectItem>
-                  <SelectItem value="short answer">Short Answer</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="num-questions">Number of Questions</Label>
-               <Select value={numberOfQuestions} onValueChange={setNumberOfQuestions}>
-                <SelectTrigger id="num-questions">
-                  <SelectValue placeholder="Select number" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="5">5</SelectItem>
-                  <SelectItem value="10">10</SelectItem>
-                  <SelectItem value="15">15</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button onClick={handleGenerateQuiz} disabled={loading || !notes} className="w-full">
-              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-              Generate Quiz
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="lg:col-span-2">
-        <Card className="min-h-[500px]">
-          <CardHeader>
-            <CardTitle className="font-headline">Your Quiz</CardTitle>
-            <CardDescription>Test your knowledge.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {loading && (
-              <div className="flex flex-col items-center justify-center h-full text-muted-foreground pt-16">
-                <Loader2 className="h-8 w-8 animate-spin mb-4"/>
-                <p>Generating your quiz...</p>
+    <>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-1 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Generate a Quiz</CardTitle>
+              <CardDescription>Create a quiz from your study materials.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="notes">Notes or Text</Label>
+                <Textarea
+                  id="notes"
+                  placeholder="Paste your notes here..."
+                  className="min-h-[200px]"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  disabled={loading || !!quiz}
+                />
               </div>
-            )}
-            {!loading && !quiz && (
-              <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground pt-16">
-                <p>Your generated quiz will appear here.</p>
-                <p className="text-sm">Fill out the form and click "Generate Quiz" to begin.</p>
+              <div className="space-y-2">
+                <Label htmlFor="quiz-type">Quiz Type</Label>
+                <Select value={quizType} onValueChange={setQuizType} disabled={loading || !!quiz}>
+                  <SelectTrigger id="quiz-type">
+                    <SelectValue placeholder="Select a quiz type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="multiple choice">Multiple Choice</SelectItem>
+                    <SelectItem value="true/false">True/False</SelectItem>
+                    <SelectItem value="short answer">Short Answer</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-            )}
-            {!loading && quiz && (
-              <form className="space-y-8">
-                {quiz.questions.map((q, index) => (
-                  <div key={index}>
-                    <p className="font-medium mb-4">{index + 1}. {q.question}</p>
-                    {q.options && q.options.length > 0 && (
-                      <RadioGroup>
-                        {q.options.map((option, i) => (
-                          <div key={i} className="flex items-center space-x-2">
-                            <RadioGroupItem value={option} id={`q${index}-o${i}`} />
-                            <Label htmlFor={`q${index}-o${i}`}>{option}</Label>
-                          </div>
-                        ))}
-                      </RadioGroup>
-                    )}
-                    {quizType === 'true/false' && !q.options && (
-                        <RadioGroup>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="True" id={`q${index}-o-true`} />
-                                <Label htmlFor={`q${index}-o-true`}>True</Label>
+              <div className="space-y-2">
+                <Label htmlFor="num-questions">Number of Questions</Label>
+                <Select value={numberOfQuestions} onValueChange={setNumberOfQuestions} disabled={loading || !!quiz}>
+                  <SelectTrigger id="num-questions">
+                    <SelectValue placeholder="Select number" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="5">5</SelectItem>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="15">15</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button onClick={handleGenerateQuiz} disabled={loading || !notes || !!quiz} className="w-full">
+                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                Generate Quiz
+              </Button>
+               {quiz && (
+                 <Button onClick={resetQuiz} variant="outline" className="w-full">
+                    <RotateCw className="mr-2 h-4 w-4" />
+                    Start Over
+                  </Button>
+               )}
+            </CardContent>
+          </Card>
+        </div>
+        <div className="lg:col-span-2">
+          <Card className="min-h-[500px]">
+            <CardHeader>
+              <CardTitle className="font-headline">Your Quiz</CardTitle>
+              <CardDescription>
+                {submitted ? `You scored ${score.toFixed(0)}%! Review your answers below.` : 'Test your knowledge.'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading && (
+                <div className="flex flex-col items-center justify-center h-full text-muted-foreground pt-16">
+                  <Loader2 className="h-8 w-8 animate-spin mb-4"/>
+                  <p>Generating your quiz...</p>
+                </div>
+              )}
+              {!loading && !quiz && (
+                <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground pt-16">
+                  <p>Your generated quiz will appear here.</p>
+                  <p className="text-sm">Fill out the form and click "Generate Quiz" to begin.</p>
+                </div>
+              )}
+              {!loading && quiz && (
+                <form onSubmit={handleSubmitQuiz} className="space-y-8">
+                  {quiz.questions.map((q, index) => (
+                    <div key={index}>
+                      <p className="font-medium mb-4 flex items-center">{index + 1}. {q.question} {getAnswerIcon(index)}</p>
+                      {q.options && q.options.length > 0 && (
+                        <RadioGroup onValueChange={(value) => handleAnswerChange(index, value)} disabled={submitted}>
+                          {q.options.map((option, i) => (
+                            <div key={i} className="flex items-center space-x-2">
+                              <RadioGroupItem value={option} id={`q${index}-o${i}`} />
+                              <Label htmlFor={`q${index}-o${i}`} className={cn("cursor-pointer", getOptionClass(index, option))}>
+                                {option}
+                              </Label>
                             </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="False" id={`q${index}-o-false`} />
-                                <Label htmlFor={`q${index}-o-false`}>False</Label>
-                            </div>
+                          ))}
                         </RadioGroup>
-                    )}
-                    {quizType === 'short answer' && !q.options && (
-                      <Textarea placeholder="Your answer..." />
-                    )}
-                  </div>
-                ))}
-                <Button type="submit">Submit Quiz</Button>
-              </form>
-            )}
-          </CardContent>
-        </Card>
+                      )}
+                      {quizType === 'true/false' && !q.options && (
+                          <RadioGroup onValueChange={(value) => handleAnswerChange(index, value)} disabled={submitted}>
+                              <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="True" id={`q${index}-o-true`} />
+                                  <Label htmlFor={`q${index}-o-true`} className={cn("cursor-pointer", getOptionClass(index, "True"))}>True</Label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="False" id={`q${index}-o-false`} />
+                                  <Label htmlFor={`q${index}-o-false`} className={cn("cursor-pointer", getOptionClass(index, "False"))}>False</Label>
+                              </div>
+                          </RadioGroup>
+                      )}
+                      {quizType === 'short answer' && !q.options && (
+                        <Textarea 
+                          placeholder="Your answer..." 
+                          onChange={(e) => handleAnswerChange(index, e.target.value)}
+                          disabled={submitted}
+                        />
+                      )}
+                       {submitted && userAnswers[index]?.toLowerCase() !== q.answer.toLowerCase() && (
+                          <p className="text-sm text-green-600 mt-2">Correct answer: {q.answer}</p>
+                        )}
+                    </div>
+                  ))}
+                  {!submitted && <Button type="submit">Submit Quiz</Button>}
+                </form>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
-    </div>
+      <AlertDialog open={showResultsDialog} onOpenChange={setShowResultsDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-headline text-center text-2xl">Quiz Results</AlertDialogTitle>
+            <AlertDialogDescription className="text-center">
+              You scored
+              <div className="text-4xl font-bold my-4 text-primary">{score.toFixed(0)}%</div>
+              Review your answers to see where you can improve.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowResultsDialog(false)}>Close</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
