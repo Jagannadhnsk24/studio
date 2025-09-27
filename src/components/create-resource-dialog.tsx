@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -30,6 +30,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { addResource } from '@/lib/firebase/firestore';
 import { uploadFile } from '@/lib/firebase/storage';
 import type { Resource, Group } from '@/types';
+import { Progress } from '@/components/ui/progress';
 
 const resourceFormSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
@@ -51,6 +52,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const form = useForm<ResourceFormData>({
     resolver: zodResolver(resourceFormSchema),
@@ -70,12 +72,16 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
   const onSubmit = async (data: ResourceFormData) => {
     if (!user) return;
     setLoading(true);
+    setUploadProgress(0);
 
     const file = data.file[0] as File;
 
     try {
       const filePath = `resources/${data.groupId}/${Date.now()}_${file.name}`;
-      const fileURL = await uploadFile(file, filePath);
+      
+      const fileURL = await uploadFile(file, filePath, (progress) => {
+        setUploadProgress(progress);
+      });
       
       const selectedGroup = groups.find(g => g.id === data.groupId);
       if (!selectedGroup) throw new Error("Selected group not found");
@@ -94,8 +100,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
       
       onResourceCreated({ ...resourceData, id: resourceId, createdAt: new Date() });
       
-      onOpenChange(false);
-      form.reset();
+      handleOpenChange(false);
       toast({
         title: 'Resource Uploaded!',
         description: `"${data.title}" has been shared with the ${selectedGroup.name} group.`,
@@ -110,6 +115,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
       });
     } finally {
       setLoading(false);
+      setUploadProgress(0);
     }
   };
   
@@ -123,6 +129,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
           groupId: defaultGroupId || undefined,
           file: undefined,
         });
+        setUploadProgress(0);
       }
     }
   };
@@ -145,7 +152,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., Chapter 5 Notes" {...field} />
+                    <Input placeholder="e.g., Chapter 5 Notes" {...field} disabled={loading} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -158,7 +165,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Share with Group</FormLabel>
-                     <Select onValueChange={field.onChange} defaultValue={field.value}>
+                     <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a group to share with" />
@@ -178,7 +185,7 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
             <FormField
               control={form.control}
               name="file"
-              render={({ field: { onChange, value, ...rest } }) => (
+              render={({ field }) => (
                 <FormItem>
                   <FormLabel>File</FormLabel>
                   <FormControl>
@@ -186,15 +193,21 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
                         type="file" 
                         className="w-full h-10"
                         onChange={(e) => {
-                           form.setValue('file', e.target.files)
+                           field.onChange(e.target.files)
                         }}
-                        {...rest}
+                        disabled={loading}
                       />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {loading && (
+              <div className="space-y-2">
+                <Progress value={uploadProgress} />
+                <p className="text-sm text-muted-foreground text-center">Uploading... {Math.round(uploadProgress)}%</p>
+              </div>
+            )}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} disabled={loading}>
                 Cancel
