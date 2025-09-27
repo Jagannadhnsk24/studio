@@ -61,6 +61,7 @@ export type Resource = {
   uploaderId: string;
   uploaderName: string;
   createdAt: Date;
+  status?: 'uploading' | 'success' | 'error';
 };
 
 export type ResourceFormData = {

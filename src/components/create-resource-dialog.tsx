@@ -75,16 +75,32 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
     setUploadProgress(0);
 
     const file = data.file[0] as File;
+    const selectedGroup = groups.find(g => g.id === data.groupId);
+    if (!selectedGroup) return;
+
+    // Optimistic UI: Create a temporary resource and update the UI right away
+    const tempId = `temp_${Date.now()}`;
+    const tempResource: Resource = {
+      id: tempId,
+      title: data.title,
+      fileURL: '', // No URL yet
+      fileType: file.name.split('.').pop()?.toUpperCase() || 'FILE',
+      groupId: data.groupId,
+      groupName: selectedGroup.name,
+      uploaderId: user.uid,
+      uploaderName: user.displayName || 'Anonymous',
+      createdAt: new Date(),
+      status: 'uploading',
+    };
+    onResourceCreated(tempResource);
+    handleOpenChange(false);
 
     try {
       const filePath = `resources/${data.groupId}/${Date.now()}_${file.name}`;
       
       const fileURL = await uploadFile(file, filePath, (progress) => {
-        setUploadProgress(progress);
+        setUploadProgress(progress); // This progress is in the dialog, but we could pass it up
       });
-      
-      const selectedGroup = groups.find(g => g.id === data.groupId);
-      if (!selectedGroup) throw new Error("Selected group not found");
 
       const resourceData = {
         title: data.title,
@@ -98,9 +114,10 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
 
       const resourceId = await addResource(resourceData);
       
-      onResourceCreated({ ...resourceData, id: resourceId, createdAt: new Date() });
+      // Update the temporary resource with the final data
+      const finalResource: Resource = { ...resourceData, id: resourceId, createdAt: new Date(), status: 'success' };
+      onResourceCreated(finalResource); // This will replace the temp one
       
-      handleOpenChange(false);
       toast({
         title: 'Resource Uploaded!',
         description: `"${data.title}" has been shared with the ${selectedGroup.name} group.`,
@@ -108,6 +125,8 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
 
     } catch (error) {
        console.error("Error uploading resource:", error);
+       // Update the optimistic resource to show an error
+       onResourceCreated({ ...tempResource, status: 'error' });
        toast({
         variant: 'destructive',
         title: 'Error Uploading Resource',
@@ -119,7 +138,6 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
     }
   };
   
-  // Reset form when dialog is closed
   const handleOpenChange = (isOpen: boolean) => {
     if (!loading) {
       onOpenChange(isOpen);
@@ -212,8 +230,8 @@ export function CreateResourceDialog({ open, onOpenChange, onResourceCreated, gr
               <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} disabled={loading}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={loading}>
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" disabled={loading || !form.formState.isValid}>
+                {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Upload
               </Button>
             </DialogFooter>
