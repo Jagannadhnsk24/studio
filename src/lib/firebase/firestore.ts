@@ -1,5 +1,4 @@
 
-
 import { collection, addDoc, getDocs, serverTimestamp, query, orderBy, where, documentId, doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Group, GroupFormData, Meet, MeetFormData, Resource, ResourceFormData } from '@/types';
@@ -107,6 +106,30 @@ export const getMeets = async (): Promise<Meet[]> => {
     return [];
   }
 };
+
+export const getMeetById = async (meetId: string): Promise<Meet | null> => {
+    try {
+        const docRef = doc(db, 'meets', meetId);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            return {
+                id: docSnap.id,
+                ...data,
+                createdAt: data.createdAt?.toDate(),
+                date: data.date?.toDate(),
+            } as Meet;
+        } else {
+            console.log("No such meet document!");
+            return null;
+        }
+    } catch (e) {
+        console.error('Error getting meet document:', e);
+        return null;
+    }
+};
+
 
 export const addResource = async (resourceData: Omit<Resource, 'id' | 'createdAt'>) => {
     try {

@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Card,
   CardContent,
@@ -131,7 +132,9 @@ export default function MeetsPage() {
                       ))}
                       {meet.members.length > 4 && <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium border-2 border-card">+{meet.members.length - 4}</div>}
                   </div>
-                <Button variant="outline">View Details</Button>
+                  <Link href={`/meets/${meet.id}`} passHref>
+                    <Button variant="outline">View Details</Button>
+                  </Link>
               </CardFooter>
             </Card>
           ))}
@@ -140,4 +143,3 @@ export default function MeetsPage() {
     </div>
   );
 }
-
