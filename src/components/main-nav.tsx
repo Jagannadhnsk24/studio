@@ -1,13 +1,18 @@
+
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BookOpenCheck, LayoutDashboard, FolderKanban, CalendarClock, Bot, MessageSquarePlus, Settings, LogOut } from "lucide-react";
 import { SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import { logOut } from "@/lib/firebase/auth";
+import { useToast } from "@/hooks/use-toast";
 
 export function MainNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { toast } = useToast();
 
   const menuItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -16,6 +21,19 @@ export function MainNav() {
     { href: "/chatbot", label: "AI Chatbot", icon: Bot },
     { href: "/quizzes", label: "Quizzes", icon: MessageSquarePlus },
   ];
+
+  const handleLogout = async () => {
+    try {
+      await logOut();
+      router.push('/login');
+    } catch (error) {
+       toast({
+        variant: 'destructive',
+        title: 'Logout failed',
+        description: 'There was a problem logging out. Please try again.',
+      });
+    }
+  }
 
   return (
     <>
@@ -51,12 +69,10 @@ export function MainNav() {
             </Link>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <Link href="/login">
-                <SidebarMenuButton>
-                    <LogOut className="h-5 w-5" />
-                    <span>Logout</span>
-                </SidebarMenuButton>
-            </Link>
+            <SidebarMenuButton onClick={handleLogout}>
+                <LogOut className="h-5 w-5" />
+                <span>Logout</span>
+            </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
