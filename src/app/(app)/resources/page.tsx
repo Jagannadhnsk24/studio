@@ -40,23 +40,61 @@ export default function ResourcesPage() {
   const [isCreateDialogOpen, setCreateDialogOpen] = useState(false);
 
   useEffect(() => {
+    if (!user) return;
+    
+    // Load from local storage first
+    try {
+      const cachedResources = localStorage.getItem(`resources_${user.uid}`);
+      if (cachedResources) {
+        // We need to parse dates since they are stored as strings
+        const parsedResources: Resource[] = JSON.parse(cachedResources).map((r: any) => ({...r, createdAt: new Date(r.createdAt)}));
+        setResources(parsedResources);
+      }
+    } catch (error) {
+      console.error("Failed to load resources from local storage", error);
+    }
+
+
     const fetchResourcesAndGroups = async () => {
-      if (!user) return;
       setLoading(true);
-      const [fetchedResources, fetchedGroups] = await Promise.all([
-        getResourcesForUser(user.uid),
-        getGroupsForUser(user.uid)
-      ]);
-      setResources(fetchedResources);
-      setGroups(fetchedGroups.filter(g => g.members.some(m => m.id === user.uid)));
-      setLoading(false);
+      try {
+        const [fetchedResources, fetchedGroups] = await Promise.all([
+          getResourcesForUser(user.uid),
+          getGroupsForUser(user.uid)
+        ]);
+        setResources(fetchedResources);
+        setGroups(fetchedGroups.filter(g => g.members.some(m => m.id === user.uid)));
+
+        // Save to local storage
+        try {
+          localStorage.setItem(`resources_${user.uid}`, JSON.stringify(fetchedResources));
+        } catch (storageError) {
+          console.error("Failed to save resources to local storage", storageError);
+        }
+
+      } catch(error) {
+          console.error("Failed to fetch data:", error);
+      }
+      finally {
+        setLoading(false);
+      }
     };
 
     fetchResourcesAndGroups();
   }, [user]);
 
   const handleResourceCreated = (newResource: Resource) => {
-    setResources(prev => [newResource, ...prev]);
+    setResources(prev => {
+      const newResources = [newResource, ...prev];
+       if (user) {
+         try {
+          localStorage.setItem(`resources_${user.uid}`, JSON.stringify(newResources));
+        } catch (storageError) {
+          console.error("Failed to save resources to local storage", storageError);
+        }
+       }
+      return newResources;
+    });
   };
 
   return (
@@ -82,11 +120,11 @@ export default function ResourcesPage() {
         </div>
       </CardHeader>
       <CardContent>
-         {loading ? (
+         {loading && resources.length === 0 ? (
             <div className="flex justify-center items-center h-64">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
-        ) : resources.length === 0 ? (
+        ) : !loading && resources.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground rounded-lg border-2 border-dashed">
                 <Upload className="h-12 w-12 mb-4" />
                 <h3 className="font-semibold text-xl mb-2">No resources shared yet.</h3>
