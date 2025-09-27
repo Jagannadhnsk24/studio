@@ -78,12 +78,19 @@ export default function QuizzesPage() {
         numberOfQuestions: parseInt(numberOfQuestions, 10),
       });
       setQuiz(result);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to generate quiz:', error);
+      const errorMessage = error.message || 'There was a problem generating your quiz. Please try again.';
+      let errorDescription = 'There was a problem generating your quiz. Please try again.';
+
+      if (errorMessage.includes('503 Service Unavailable')) {
+        errorDescription = 'The AI service is temporarily unavailable. Please wait a moment and try again.';
+      }
+
       toast({
         variant: 'destructive',
-        title: 'Error generating quiz',
-        description: 'There was a problem generating your quiz. Please try again.',
+        title: 'Error Generating Quiz',
+        description: errorDescription,
       });
     } finally {
       setLoading(false);
