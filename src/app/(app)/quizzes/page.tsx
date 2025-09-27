@@ -326,11 +326,11 @@ export default function QuizzesPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="font-headline text-center text-2xl">Quiz Results</AlertDialogTitle>
-            <AlertDialogDescription className="text-center">
-              You scored
+            <div className="text-center text-sm text-muted-foreground">
+              <p>You scored</p>
               <div className={cn("text-4xl font-bold my-4", score > 80 ? 'text-green-600' : score > 50 ? 'text-yellow-600' : 'text-red-600')}>{score.toFixed(0)}%</div>
-              Review your answers to see where you can improve.
-            </AlertDialogDescription>
+              <p>Review your answers to see where you can improve.</p>
+            </div>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction onClick={() => setShowResultsDialog(false)}>Close</AlertDialogAction>
