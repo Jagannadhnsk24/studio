@@ -38,6 +38,7 @@ const meetFormSchema = z.object({
   agenda: z.string().max(500, 'Agenda can be up to 500 characters.'),
   date: z.date({ required_error: 'A date is required.' }),
   groupId: z.string({ required_error: 'Please select a group.' }),
+  meetUrl: z.string().url({ message: "Please enter a valid URL." }).optional().or(z.literal('')),
 });
 
 interface CreateMeetDialogProps {
@@ -56,6 +57,7 @@ export function CreateMeetDialog({ open, onOpenChange, onMeetCreated, groups }: 
     defaultValues: {
       title: '',
       agenda: '',
+      meetUrl: '',
     },
   });
 
@@ -192,6 +194,19 @@ export function CreateMeetDialog({ open, onOpenChange, onMeetCreated, groups }: 
                         </div>
                     </PopoverContent>
                   </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="meetUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Meeting URL (Optional)</FormLabel>
+                  <FormControl>
+                    <Input type="url" placeholder="https://zoom.us/j/..." {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}

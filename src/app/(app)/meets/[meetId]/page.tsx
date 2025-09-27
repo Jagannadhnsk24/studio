@@ -8,7 +8,7 @@ import type { Meet } from '@/types';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Users, Calendar, Clock, ArrowLeft } from 'lucide-react';
+import { Loader2, Users, Calendar, Clock, ArrowLeft, Video } from 'lucide-react';
 import Link from 'next/link';
 
 export default function MeetDetailsPage() {
@@ -63,8 +63,19 @@ export default function MeetDetailsPage() {
         <Button variant="ghost" onClick={() => router.back()} className="mb-4">
             <ArrowLeft className="mr-2 h-4 w-4"/> Back to Meets
         </Button>
-        <h1 className="text-3xl font-bold font-headline">{meet.title}</h1>
-        <p className="text-muted-foreground">{meet.groupName}</p>
+        <div className="flex items-start justify-between flex-col md:flex-row gap-4">
+            <div>
+                <h1 className="text-3xl font-bold font-headline">{meet.title}</h1>
+                <p className="text-muted-foreground">{meet.groupName}</p>
+            </div>
+            {meet.meetUrl && (
+                <Button asChild size="lg">
+                    <a href={meet.meetUrl} target="_blank" rel="noopener noreferrer">
+                        <Video className="mr-2 h-5 w-5"/> Launch Meet
+                    </a>
+                </Button>
+            )}
+        </div>
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

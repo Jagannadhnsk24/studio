@@ -42,6 +42,7 @@ export type Meet = {
   ownerId: string;
   members: GroupMember[];
   createdAt: Date;
+  meetUrl?: string;
 };
 
 export type MeetFormData = {
@@ -49,6 +50,7 @@ export type MeetFormData = {
   agenda: string;
   date: Date;
   groupId: string;
+  meetUrl?: string;
 };
 
 export type Resource = {
