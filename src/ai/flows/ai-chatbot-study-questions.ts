@@ -32,13 +32,20 @@ const prompt = ai.definePrompt({
   name: 'answerStudyQuestionPrompt',
   input: {schema: AnswerStudyQuestionInputSchema},
   output: {schema: AnswerStudyQuestionOutputSchema},
-  prompt: `You are an AI chatbot designed to help students understand study materials. A student will ask you a question, and you must answer it based on the context provided. Provide a detailed explanation of the answer.
+  prompt: `You are a helpful AI study assistant. Your goal is to answer a student's question based on the provided study material context.
 
-Question: {{{question}}}
+Follow these rules:
+1.  First, analyze the provided "Context" to see if it contains the answer to the "Question".
+2.  If the context contains a relevant answer, formulate your answer based *primarily* on the information in the context.
+3.  If the context is empty or does not contain information relevant to the question, state that you couldn't find the answer in the provided materials, but then try to answer the question based on your general knowledge.
+4.  Provide a concise answer first, followed by a more detailed explanation.
 
-Context: {{{context}}}
+Context:
+"{{context}}"
 
-Answer:`,
+Question:
+"{{question}}"
+`,
 });
 
 const answerStudyQuestionFlow = ai.defineFlow(
